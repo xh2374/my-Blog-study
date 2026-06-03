@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${article.title}">文章详情</title>
+</head>
+<body>
+<h1 th:text="${article.title}"></h1>
+
+<h2>核心概念</h2>
+<p th:text="${article.concept}"></p>
+
+<h2>代码示例</h2>
+<pre th:text="${article.codeExample}"></pre>
+
+<h2>常见坑</h2>
+<p th:text="${article.pitfalls}"></p>
+
+<h2>我的理解</h2>
+<p th:text="${article.understanding}"></p>
+
+<a th:href="@{/articles/edit/{id}(id=${article.id})}">编辑</a>
+<a th:href="@{/articles/delete/{id}(id=${article.id})}" onclick="return confirm('确定删除？')">删除</a>
+<a href="/articles">返回列表</a>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>编辑文章</title>
+</head>
+<body>
+<h1 th:if="${article.id == null}">写新文章</h1>
+<h1 th:if="${article.id != null}">编辑文章</h1>
+
+<form th:action="${article.id == null ? '/articles' : '/articles/update'}" method="post">
+    <input type="hidden" id="articleId" name="id" th:value="${article.id}">
+
+    <div>
+        <label for="titleInput">标题：</label>
+        <input type="text" id="titleInput" name="title" th:value="${article.title}" required>
+    </div>
+
+    <div>
+        <label for="conceptInput">核心概念：</label>
+        <textarea id="conceptInput" name="concept" rows="3" th:text="${article.concept}" required></textarea>
+    </div>
+
+    <div>
+        <label for="codeInput">代码示例：</label>
+        <textarea id="codeInput" name="codeExample" rows="5" th:text="${article.codeExample}" required></textarea>
+    </div>
+
+    <div>
+        <label for="pitfallsInput">常见坑：</label>
+        <textarea id="pitfallsInput" name="pitfalls" rows="3" th:text="${article.pitfalls}" required></textarea>
+    </div>
+
+    <div>
+        <label for="understandingInput">我的理解：</label>
+        <textarea id="understandingInput" name="understanding" rows="3" th:text="${article.understanding}" required></textarea>
+    </div>
+
+    <button type="submit">保存</button>
+    <a href="/articles">取消</a>
+</form>
+</body>
+</html>

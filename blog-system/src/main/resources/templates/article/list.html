@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>技术笔记</title>
+</head>
+<body>
+<h1>技术笔记</h1>
+
+<!-- 搜索表单 -->
+<form th:action="@{/articles/search}" method="get">
+    <label for="keywordInput">搜索：</label>
+    <input type="text" id="keywordInput" name="keyword" th:value="${keyword}" placeholder="搜索标题...">
+    <button type="submit">搜索</button>
+</form>
+
+<a href="/articles/new">写新文章</a>
+
+<!-- 文章列表 -->
+<ul>
+    <li th:each="article : ${articles}">
+        <a th:href="@{/articles/{id}(id=${article.id})}" th:text="${article.title}"></a>
+    </li>
+</ul>
+
+<!-- 没有文章时显示 -->
+<p th:if="${#lists.isEmpty(articles)}">暂无文章，去写一篇吧！</p>
+</body>
+</html>
