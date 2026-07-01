@@ -1,8 +1,8 @@
-package com.blog.controller;
+package com.my_study.blog.controller;
 
 import org.springframework.ui.Model;
-import com.blog.model.Article;
-import com.blog.service.ArticleService;
+import com.my_study.blog.model.Article;
+import com.my_study.blog.service.ArticleService;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.*;
 

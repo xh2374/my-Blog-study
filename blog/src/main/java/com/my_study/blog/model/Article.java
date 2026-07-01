@@ -1,4 +1,4 @@
-package com.blog.model;
+package com.my_study.blog.model;
 
 import java.time.LocalDateTime;
 

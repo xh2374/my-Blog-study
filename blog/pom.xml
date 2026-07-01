@@ -8,8 +8,8 @@
         <version>4.0.6</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com.blog</groupId>
-    <artifactId>blog-system</artifactId>
+    <groupId>com.my-study</groupId>
+    <artifactId>blog</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>blog-system</name>
     <description>blog-system</description>

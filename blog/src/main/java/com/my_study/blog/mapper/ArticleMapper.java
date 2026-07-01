@@ -1,6 +1,6 @@
-package com.blog.mapper;
+package com.my_study.blog.mapper;
 
-import com.blog.model.Article;
+import com.my_study.blog.model.Article;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;

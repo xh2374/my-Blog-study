@@ -1,7 +1,7 @@
-package com.blog.service;
+package com.my_study.blog.service;
 
-import com.blog.mapper.ArticleMapper;
-import com.blog.model.Article;
+import com.my_study.blog.mapper.ArticleMapper;
+import com.my_study.blog.model.Article;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

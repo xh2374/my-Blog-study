@@ -1,11 +1,11 @@
-package com.blog;
+package com.my_study.blog;
 
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-@MapperScan("com.blog.mapper")
+@MapperScan("com.my_study.blog.mapper")
 public class BlogSystemApplication {
 
     public static void main(String[] args){
