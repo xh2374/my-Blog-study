@@ -21,7 +21,15 @@ public class ArticleController {
     public String list(Model model) {
         List<Article> articles = articleService.listAll();
         model.addAttribute("articles", articles);
-        return "article/list";
+        return "article/top";
+    }
+
+    // 新路径：根据热度获取前5篇文章
+    @GetMapping("/hot")
+    public String showHotRanking(Model model) {
+        List<Article> hotArticles = articleService.listHotArticles(5);
+        model.addAttribute("hotArticles", hotArticles);
+        return "article/hot_rank"; // 返回页面
     }
 
     // 2. 关键词搜索
@@ -30,7 +38,7 @@ public class ArticleController {
         List<Article> articles = articleService.search(keyword);
         model.addAttribute("articles", articles);
         model.addAttribute("keyword", keyword);
-        return "article/list";
+        return "article/top";
     }
 
     // 3. 查询具体文章
@@ -38,6 +46,7 @@ public class ArticleController {
     public String detail(@PathVariable Integer id, Model model) {
         Article article = articleService.findById(id);
         if (article!=null) {
+            articleService.recordView(id);
             model.addAttribute("article", article);
             return "article/detail";
         } else {

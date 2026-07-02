@@ -2,42 +2,137 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>编辑文章</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${article.id == null ? '写新文章' : '编辑文章'}">编辑文章</title>
+    <style>
+        /* 统一风格基础设置 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 60px auto;
+            padding: 0 25px;
+            background-color: #fff;
+        }
+
+        h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 40px;
+            color: #2c3e50;
+        }
+
+        /* 表单布局优化 */
+        form div {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-size: 0.95rem;
+        }
+
+        /* 输入框与文本域统一样式 */
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 1rem;
+            color: #333;
+            box-sizing: border-box; /* 确保宽度包含内边距 */
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        /* 专门针对代码框使用等宽字体 */
+        #codeInput {
+            font-family: "SFMono-Regular", Consolas, monospace;
+            font-size: 0.9rem;
+            background-color: #fcfcfc;
+            color: #476582;
+        }
+
+        /* 按钮样式优化 */
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 30px;
+            font-size: 1rem;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-right: 15px;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* 取消链接样式 */
+        .cancel-link {
+            color: #7f8c8d;
+            text-decoration: none;
+            font-size: 0.95rem;
+        }
+
+        .cancel-link:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-<h1 th:if="${article.id == null}">写新文章</h1>
-<h1 th:if="${article.id != null}">编辑文章</h1>
+
+<h1 th:text="${article.id == null ? '写新文章' : '编辑文章'}">写新文章</h1>
 
 <form th:action="${article.id == null ? '/articles' : '/articles/update'}" method="post">
+    <!-- 隐藏 ID 字段 -->
     <input type="hidden" id="articleId" name="id" th:value="${article.id}">
 
     <div>
-        <label for="titleInput">标题：</label>
-        <input type="text" id="titleInput" name="title" th:value="${article.title}" required>
+        <label for="titleInput">标题</label>
+        <input type="text" id="titleInput" name="title" th:value="${article.title}" placeholder="输入文章标题..." required>
     </div>
 
     <div>
-        <label for="conceptInput">核心概念：</label>
-        <textarea id="conceptInput" name="concept" rows="3" th:text="${article.concept}" required></textarea>
+        <label for="conceptInput">核心概念</label>
+        <textarea id="conceptInput" name="concept" rows="3" th:text="${article.concept}" placeholder="简述核心概念..." required></textarea>
     </div>
 
     <div>
-        <label for="codeInput">代码示例：</label>
-        <textarea id="codeInput" name="codeExample" rows="5" th:text="${article.codeExample}" required></textarea>
+        <label for="codeInput">代码示例</label>
+        <textarea id="codeInput" name="codeExample" rows="8" th:text="${article.codeExample}" placeholder="粘贴代码片段..." required></textarea>
     </div>
 
     <div>
-        <label for="pitfallsInput">常见坑：</label>
-        <textarea id="pitfallsInput" name="pitfalls" rows="3" th:text="${article.pitfalls}" required></textarea>
+        <label for="pitfallsInput">常见坑</label>
+        <textarea id="pitfallsInput" name="pitfalls" rows="3" th:text="${article.pitfalls}" placeholder="有哪些需要注意的地方？" required></textarea>
     </div>
 
     <div>
-        <label for="understandingInput">我的理解：</label>
-        <textarea id="understandingInput" name="understanding" rows="3" th:text="${article.understanding}" required></textarea>
+        <label for="understandingInput">我的理解</label>
+        <textarea id="understandingInput" name="understanding" rows="4" th:text="${article.understanding}" placeholder="用自己的话类比解释一下..." required></textarea>
     </div>
 
-    <button type="submit">保存</button>
-    <a href="/articles">取消</a>
+    <div style="margin-top: 40px;">
+        <button type="submit">保存文章</button>
+        <a href="/articles" class="cancel-link">取消</a>
+    </div>
 </form>
+
 </body>
 </html>

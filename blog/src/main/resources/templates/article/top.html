@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>技术笔记 - 首页</title>
+    <style>
+        /* 统一风格基础设置 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 80px auto;
+            padding: 0 25px;
+            background-color: #fff;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 40px;
+            color: #2c3e50;
+            text-align: center;
+        }
+
+        /* 搜索表单美化 */
+        .search-container {
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .search-form {
+            display: inline-flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #3498db;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: background-color 0.2s;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        /* 导航链接 */
+        .nav-actions {
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+            text-align: right;
+            border-bottom: 1px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .nav-actions a {
+            color: #3498db;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-actions a:hover {
+            text-decoration: underline;
+        }
+
+        .separator {
+            color: #ddd;
+            margin: 0 10px;
+        }
+
+        /* 文章列表美化 */
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            margin-bottom: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            transition: background-color 0.2s;
+        }
+
+        li:hover {
+            background-color: #f8f9fa;
+        }
+
+        li a {
+            font-size: 1.15rem;
+            color: #2c3e50;
+            text-decoration: none;
+            font-weight: 500;
+            display: block;
+        }
+
+        li a:hover {
+            color: #3498db;
+        }
+
+        /* 空状态提示 */
+        .empty-msg {
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<h1>技术笔记</h1>
+
+<!-- 搜索栏 -->
+<div class="search-container">
+    <form class="search-form" th:action="@{/articles/search}" method="get">
+        <input type="text" id="keywordInput" name="keyword" th:value="${keyword}" placeholder="搜索笔记标题...">
+        <button type="submit">搜索</button>
+    </form>
+</div>
+
+<!-- 操作区 -->
+<div class="nav-actions">
+    <a href="/articles/new">+ 写新文章</a>
+    <span class="separator">|</span>
+    <a th:href="@{/articles/hot}">🔥 热门排行</a>
+</div>
+
+<!-- 文章列表 -->
+<ul th:if="${not #lists.isEmpty(articles)}">
+    <li th:each="article : ${articles}">
+        <a th:href="@{/articles/{id}(id=${article.id})}" th:text="${article.title}">文章标题</a>
+    </li>
+</ul>
+
+<!-- 没有文章时显示 -->
+<div class="empty-msg" th:if="${#lists.isEmpty(articles)}">
+    <p>暂无文章，开始你的第一篇笔记吧！</p>
+</div>
+
+</body>
+</html>

@@ -2,25 +2,113 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${article.title}">文章详情</title>
+    <style>
+        /* 统一风格基础设置 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            line-height: 1.7; /* 详情页稍微增加行高，提升阅读体验 */
+            color: #333;
+            max-width: 800px;
+            margin: 60px auto; /* 详情页上方留白稍减 */
+            padding: 0 25px;
+            background-color: #fff;
+            text-align: left; /* 内容页面左对齐 */
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 600;
+            margin-bottom: 40px;
+            color: #2c3e50;
+            line-height: 1.3;
+        }
+
+        h2 {
+            font-size: 1.4rem;
+            font-weight: 500;
+            margin-top: 40px;
+            margin-bottom: 16px;
+            color: #2c3e50;
+            border-left: 4px solid #3498db; /* 极简的修饰点缀 */
+            padding-left: 12px;
+        }
+
+        p {
+            margin-bottom: 20px;
+            word-wrap: break-word;
+        }
+
+        /* 代码示例块优化 */
+        pre {
+            background-color: #f8f9fa;
+            border: 1px solid #eaedf0;
+            border-radius: 6px;
+            padding: 20px;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, Courier, monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+            line-height: 1.5;
+            margin: 20px 0;
+            color: #476582;
+        }
+
+        /* 底部操作区 */
+        .actions {
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        a {
+            color: #3498db;
+            text-decoration: none;
+            font-size: 0.95rem;
+            margin-right: 20px;
+            transition: color 0.2s;
+        }
+
+        a:hover {
+            color: #2980b9;
+            text-decoration: underline;
+        }
+
+        /* 删除链接特殊颜色 */
+        .delete-link {
+            color: #e74c3c;
+        }
+
+        .delete-link:hover {
+            color: #c0392b;
+        }
+
+        .back-link {
+            color: #7f8c8d;
+        }
+    </style>
 </head>
 <body>
-<h1 th:text="${article.title}"></h1>
+<h1 th:text="${article.title}">文章标题</h1>
 
 <h2>核心概念</h2>
-<p th:text="${article.concept}"></p>
+<p th:text="${article.concept}">核心概念内容</p>
 
 <h2>代码示例</h2>
-<pre th:text="${article.codeExample}"></pre>
+<pre th:text="${article.codeExample}">// 代码内容</pre>
 
 <h2>常见坑</h2>
-<p th:text="${article.pitfalls}"></p>
+<p th:text="${article.pitfalls}">常见坑内容</p>
 
 <h2>我的理解</h2>
-<p th:text="${article.understanding}"></p>
+<p th:text="${article.understanding}">我的理解内容</p>
 
-<a th:href="@{/articles/edit/{id}(id=${article.id})}">编辑</a>
-<a th:href="@{/articles/delete/{id}(id=${article.id})}" onclick="return confirm('确定删除？')">删除</a>
-<a href="/articles">返回列表</a>
+<div class="actions">
+    <a th:href="@{/articles/edit/{id}(id=${article.id})}">编辑</a>
+    <a th:href="@{/articles/delete/{id}(id=${article.id})}"
+       class="delete-link"
+       onclick="return confirm('确定要永久删除这篇文章吗？')">删除</a>
+    <a href="/articles" class="back-link">← 返回列表</a>
+</div>
 </body>
 </html>
