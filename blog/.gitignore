@@ -31,3 +31,8 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# 敏感环境配置文件（禁止上传）
+.env
+.env.local
+*.env

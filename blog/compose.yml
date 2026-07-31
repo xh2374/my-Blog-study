@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  # 数据库服务
+  db:
+    image: docker.m.daocloud.io/library/mysql:8.0
+    container_name: blog-db
+    environment:
+      # 使用 ${变量名} 引用 .env 里的值
+      - MYSQL_ROOT_PASSWORD=${DB_PWD}
+      - MYSQL_DATABASE=${DB_NAME}
+    volumes:
+      # 1. 这个是存放运行时产生的数据，别人不需要
+      - ./mysql-data:/var/lib/mysql
+      # 2. 关键！把你的建表语句挂载进去
+      # 这样别人第一次启动时，Docker 会自动帮他在他的电脑上执行这个 SQL
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  # Redis 服务
+  redis:
+    image: docker.m.daocloud.io/library/redis:alpine
+    container_name: blog-redis
+    command: redis-server --appendonly yes
+
+  # 你的博客 Java 应用
+  app:
+    build: .
+    container_name: blog-app
+    ports:
+      - "8081:8081"
+    environment:
+      - DB_PWD=${DB_PWD}
+    depends_on:
+      - db
+      - redis
