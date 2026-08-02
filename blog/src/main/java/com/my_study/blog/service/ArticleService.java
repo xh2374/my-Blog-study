@@ -37,35 +37,40 @@ public class ArticleService {
     }
 
     public List<Article> listHotArticles(int limit) {
-        // 1. 准备 Key（使用 Service 内部定义的常量）
-        String rankKey = "article:hot_rank";
+        try {
+            // 1. 准备 Key（使用 Service 内部定义的常量）
+            String rankKey = "article:hot_rank";
 
-        // 2. 直接使用自己的 redisTemplate，不再需要通过 getter 或者公开变量
-        Set<ZSetOperations.TypedTuple<Object>> typedTuples =
-                redisTemplate.opsForZSet().reverseRangeWithScores(rankKey, 0, limit - 1);
+            // 2. 直接使用自己的 redisTemplate，不再需要通过 getter 或者公开变量
+            Set<ZSetOperations.TypedTuple<Object>> typedTuples =
+                    redisTemplate.opsForZSet().reverseRangeWithScores(rankKey, 0, limit - 1);
 
-        List<Article> hotList = new ArrayList<>();
+            List<Article> hotList = new ArrayList<>();
 
-        if (typedTuples != null) {
-            for (ZSetOperations.TypedTuple<Object> tuple : typedTuples) {
-                // 获取 ID 和分数
-                Object value = tuple.getValue();
-                if (value == null) continue;
+            if (typedTuples != null) {
+                for (ZSetOperations.TypedTuple<Object> tuple : typedTuples) {
+                    // 获取 ID 和分数
+                    Object value = tuple.getValue();
+                    if (value == null) continue;
 
-                Integer id = Integer.parseInt(value.toString());
-                Double score = tuple.getScore();
+                    Integer id = Integer.parseInt(value.toString());
+                    Double score = tuple.getScore();
 
-                // 3. 直接调用内部方法 findById (它自带 Redis 缓存逻辑)
-                Article article = this.findById(id);
+                    // 3. 直接调用内部方法 findById (它自带 Redis 缓存逻辑)
+                    Article article = findById(id);
 
-                if (article != null) {
-                    // 将热度分注入对象，供前端显示
-                    article.setViewCount(score);
-                    hotList.add(article);
+                    if (article != null) {
+                        // 将热度分注入对象，供前端显示
+                        article.setViewCount(score);
+                        hotList.add(article);
+                    }
                 }
             }
+            return hotList;
+        } catch (Exception e) {
+            log.error("Redis 获取排行榜失败: {}", e.getMessage());
+            return articleMapper.findAll(); // 降级：Redis 挂了就给用户看普通列表
         }
-        return hotList;
     }
 
     /**
@@ -74,52 +79,41 @@ public class ArticleService {
     public Article findById(Integer id) {
         String cacheKey = CACHE_PREFIX + id;
 
-        // 1. 先查 Redis
-        Article cached = (Article) redisTemplate.opsForValue().get(cacheKey);
-        if (cached != null) {
-            log.info("====> [Redis HIT] 命中缓存，ID: {}", id);
-            return cached;
+        // --- 第一步：尝试从缓存读，报错了就跳过 ---
+        try {
+            Article cached = (Article) redisTemplate.opsForValue().get(cacheKey);
+            if (cached != null) return cached;
+        } catch (Exception e) {
+            // 如果 Redis 挂了，只打印一行日志，不要让整个方法崩溃
+            log.error("Redis 连接失败，正在跳过缓存直接查询数据库: {}", e.getMessage());
         }
 
-        // 2. 缓存失效，尝试抢占分布式锁（防止击穿）
-        String lockKey = LOCK_PREFIX + id;
-        Boolean isLock = redisTemplate.opsForValue().setIfAbsent(lockKey, "1", 10, TimeUnit.SECONDS);
+        // --- 第二步：查询数据库（这是兜底逻辑） ---
+        // 注意：如果 Redis 挂了，分布式锁 setIfAbsent 也会报错，所以这里也要处理
+        Article article = articleMapper.findById(id);
 
-        if (Boolean.TRUE.equals(isLock)) {
-            try {
-                log.info("====> [Redis MISS] 抢锁成功，查询数据库，ID: {}", id);
-                // 3. 查数据库
-                Article article = articleMapper.findById(id);
-
-                // 4. 重建缓存 (设置 30-40 分钟随机过期时间，防止雪崩)
-                if (article != null) {
-                    long expire = 30 + new Random().nextInt(10);
-                    redisTemplate.opsForValue().set(cacheKey, article, expire, TimeUnit.MINUTES);
-                }
-                return article;
-            } finally {
-                // 5. 释放锁
-                redisTemplate.delete(lockKey);
+        // --- 第三步：尝试写回缓存，报错了也跳过 ---
+        try {
+            if (article != null) {
+                redisTemplate.opsForValue().set(cacheKey, article, 30, TimeUnit.MINUTES);
             }
-        } else {
-            // 6. 没抢到锁的，等 100ms 再重试（递归）
-            try {
-                Thread.sleep(100);
-            }
-            catch (InterruptedException e) {}
-            return findById(id);
+        } catch (Exception e) {
+            log.error("Redis 写入失败: {}", e.getMessage());
         }
+
+        return article;
     }
 
     /**
      * 业务上的阅读：用于详情页展示，计分
      */
     public void recordView(Integer id) {
-        // 手动增加热度
-        redisTemplate.opsForZSet().incrementScore(HOT_RANK_KEY, id.toString(), 1);
-        // 紧接着设置/重置过期时间（比如 1 天）
-        // 每次有人点，这个 1 天就会重新计时
-        redisTemplate.expire(HOT_RANK_KEY, 1, TimeUnit.DAYS);
+        try {
+            redisTemplate.opsForZSet().incrementScore(HOT_RANK_KEY, id.toString(), 1);
+        } catch (Exception e) {
+            // Redis 挂了就不计分了，没关系，不能让用户看不了文章
+            log.error("Redis 计分失败: {}", e.getMessage());
+        }
     }
 
     public List<Article> search(String keyword) {
