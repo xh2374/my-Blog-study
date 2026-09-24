@@ -1,14 +1,16 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   datasource:
     # 修改地址和密码为变量
-    url: jdbc:mysql://${DB_HOST:localhost}:3306/blog_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
-    username: root
-    password: ${DB_PWD:237481.st}
+    url: jdbc:mysql://${DB_HOST}:3306/blog_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    username: ${DB_USER}
+    password: ${DB_PWD}
   thymeleaf:
     cache: false
   redis:
     # 修改主机为变量
-    host: ${REDIS_HOST:localhost}
+    host: ${REDIS_HOST}
     port: 6379
     lettuce:
       pool:
@@ -20,3 +22,21 @@ mybatis:
 
 server:
   port: 8081
+
+# 🔴【RAG 外部模型配置】
+ai:
+  # 填入你的 API Key（或配置为环境变量）
+  api-key: ${AI_API_KEY}
+  # 模型基础请求地址（此处以智谱 AI 为例，若用硅基流动可换为 https://api.siliconflow.cn/v1）
+  base-url: https://open.bigmodel.cn/api/paas/v4
+  chat:
+    model-name: glm-4-flash # 智谱免费大模型，或 deepseek-chat
+    temperature: 0.1        # 低温度，防止模型发散胡编
+  embedding:
+    model-name: embedding-3 # 向量模型
+    dimension: 1024         # 向量维度
+  rag:
+    chunk-size: 400         # 切片字符大小
+    chunk-overlap: 60       # 重叠字符大小（防截断）
+    top-k: 2                # 最多召回候选切片数
+    min-score: 0.60         # 相似度最低门禁阈值

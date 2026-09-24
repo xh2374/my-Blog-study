@@ -11,7 +11,7 @@
             line-height: 1.6;
             color: #333;
             max-width: 800px;
-            margin: 80px auto;
+            margin: 60px auto;
             padding: 0 25px;
             background-color: #fff;
         }
@@ -19,14 +19,117 @@
         h1 {
             font-size: 2.2rem;
             font-weight: 600;
-            margin-bottom: 40px;
+            margin-bottom: 30px;
             color: #2c3e50;
             text-align: center;
         }
 
-        /* 搜索表单美化 */
+        /* 🔴【AI 智能搜索组件样式】 */
+        .ai-search-container {
+            margin-bottom: 25px;
+            text-align: center;
+        }
+
+        .ai-input-group {
+            display: inline-flex;
+            gap: 10px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .ai-input {
+            flex-grow: 1;
+            padding: 11px 16px;
+            border: 2px solid #e1f0fa;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            outline: none;
+            color: #2c3e50;
+            transition: all 0.2s;
+        }
+
+        .ai-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        }
+
+        .ai-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+
+        .ai-btn:hover {
+            background-color: #2980b9;
+        }
+
+        /* 🔴 AI 回答展开卡片 */
+        .ai-panel {
+            display: none; /* 默认隐藏 */
+            max-width: 600px;
+            margin: 15px auto 0 auto;
+            padding: 18px 20px;
+            background-color: #f8fafc;
+            border-left: 4px solid #3498db;
+            border-radius: 0 8px 8px 0;
+            text-align: left;
+            line-height: 1.7;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+        }
+
+        .ai-header {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ai-body {
+            color: #334155;
+            font-size: 0.95rem;
+            white-space: pre-wrap; /* 保留大模型换行排版 */
+        }
+
+        .ai-sources-box {
+            margin-top: 14px;
+            padding-top: 10px;
+            border-top: 1px dashed #cbd5e1;
+            font-size: 0.88rem;
+            color: #64748b;
+        }
+
+        .ai-source-link {
+            display: inline-block;
+            margin-right: 12px;
+            margin-top: 5px;
+            color: #3498db;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .ai-source-link:hover {
+            color: #2980b9;
+            border-bottom: 1px solid #2980b9;
+        }
+
+        .loading-text {
+            color: #64748b;
+            font-style: italic;
+        }
+
+        /* 传统搜索表单美化 */
         .search-container {
-            margin-bottom: 40px;
+            margin-bottom: 30px;
             text-align: center;
         }
 
@@ -39,10 +142,10 @@
 
         input[type="text"] {
             flex-grow: 1;
-            padding: 10px 15px;
+            padding: 9px 15px;
             border: 1px solid #ddd;
             border-radius: 6px;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             outline: none;
             transition: border-color 0.2s;
         }
@@ -51,24 +154,24 @@
             border-color: #3498db;
         }
 
-        button {
-            background-color: #3498db;
+        .normal-search-btn {
+            background-color: #7f8c8d;
             color: white;
             border: none;
-            padding: 10px 20px;
+            padding: 9px 18px;
             border-radius: 6px;
             cursor: pointer;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             transition: background-color 0.2s;
         }
 
-        button:hover {
-            background-color: #2980b9;
+        .normal-search-btn:hover {
+            background-color: #636e72;
         }
 
         /* 导航链接 */
         .nav-actions {
-            margin-bottom: 30px;
+            margin-bottom: 25px;
             font-size: 0.95rem;
             text-align: right;
             border-bottom: 1px solid #f0f0f0;
@@ -97,8 +200,8 @@
         }
 
         li {
-            margin-bottom: 15px;
-            padding: 15px;
+            margin-bottom: 12px;
+            padding: 14px 18px;
             border-radius: 8px;
             transition: background-color 0.2s;
         }
@@ -131,11 +234,31 @@
 
 <h1>技术笔记</h1>
 
-<!-- 搜索栏 -->
+<!-- 🔴【RAG AI 智能问答搜索栏】：主入口 -->
+<div class="ai-search-container">
+    <div class="ai-input-group">
+        <input type="text" id="aiQueryInput" class="ai-input"
+               placeholder="✨ 问问 AI：输入技术问题，基于笔记自动总结解答..."
+               onkeydown="if(event.keyCode===13) doAiSearch()">
+        <button class="ai-btn" onclick="doAiSearch()">AI 检索</button>
+    </div>
+
+    <!-- 🔴 AI 问答结果面板（默认隐藏，检索后自动展开） -->
+    <div id="aiPanel" class="ai-panel">
+        <div class="ai-header">🤖 AI 知识库解答：</div>
+        <div id="aiBody" class="ai-body"></div>
+        <div id="aiSourcesBox" class="ai-sources-box" style="display: none;">
+            <strong>📚 参考相关笔记：</strong>
+            <div id="aiLinks" style="margin-top: 4px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 传统标题搜索栏（保留原功能） -->
 <div class="search-container">
     <form class="search-form" th:action="@{/articles/search}" method="get">
-        <input type="text" id="keywordInput" name="keyword" th:value="${keyword}" placeholder="搜索笔记标题...">
-        <button type="submit">搜索</button>
+        <input type="text" id="keywordInput" name="keyword" th:value="${keyword}" placeholder="传统精准搜索：搜索笔记标题...">
+        <button class="normal-search-btn" type="submit">搜索</button>
     </form>
 </div>
 
@@ -157,6 +280,57 @@
 <div class="empty-msg" th:if="${#lists.isEmpty(articles)}">
     <p>暂无文章，开始你的第一篇笔记吧！</p>
 </div>
+
+<!-- 🔴【RAG 异步交互 JS 脚本】：放在页面最底部 -->
+<script>
+    async function doAiSearch() {
+        const input = document.getElementById('aiQueryInput');
+        const question = input.value.trim();
+        if (!question) return;
+
+        const panel = document.getElementById('aiPanel');
+        const body = document.getElementById('aiBody');
+        const sourcesBox = document.getElementById('aiSourcesBox');
+        const links = document.getElementById('aiLinks');
+
+        // 1. 展开面板并显示加载状态
+        panel.style.display = 'block';
+        body.innerHTML = '<span class="loading-text">🔍 正在检索笔记切片并由大模型综合提炼中，请稍候...</span>';
+        sourcesBox.style.display = 'none';
+        links.innerHTML = '';
+
+        try {
+            // 2. 发起异步 POST 请求调用后端的 RAG 接口
+            const resp = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            });
+
+            if (!resp.ok) throw new Error('接口响应失败');
+            const data = await resp.json();
+
+            // 3. 渲染大模型回答正文
+            body.innerText = data.answer;
+
+            // 4. 动态渲染文章溯源卡片链接
+            if (data.sources && data.sources.length > 0) {
+                sourcesBox.style.display = 'block';
+                data.sources.forEach(s => {
+                    const a = document.createElement('a');
+                    a.href = '/articles/' + s.articleId; // 动态跳转到对应文章详情页
+                    a.className = 'ai-source-link';
+                    a.target = '_blank'; // 新标签页打开
+                    a.innerText = `[${s.index}] 《${s.title}》`;
+                    links.appendChild(a);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            body.innerHTML = '<span style="color: #e74c3c;">❌ 检索出错，请确认后台 API Key 配置及后端服务正常。</span>';
+        }
+    }
+</script>
 
 </body>
 </html>

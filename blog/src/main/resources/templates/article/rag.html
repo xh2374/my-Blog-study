@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 知识库智能检索</title>
+    <style>
+        /* 统一页面整体风格 */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 0 20px;
+            background-color: #fff;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 500;
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* 搜索框容器 */
+        .ai-search-box {
+            margin-bottom: 30px;
+        }
+
+        .ai-input-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-input {
+            flex: 1;
+            padding: 12px 16px;
+            font-size: 1rem;
+            border: 1px solid #dcdde1;
+            border-radius: 6px;
+            outline: none;
+            color: #2c3e50;
+            transition: all 0.2s;
+        }
+
+        .ai-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        }
+
+        .ai-btn {
+            padding: 12px 24px;
+            background-color: #3498db;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+
+        .ai-btn:hover {
+            background-color: #2980b9;
+        }
+
+        /* AI 回答结果面板（默认隐藏） */
+        .ai-panel {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-left: 4px solid #3498db;
+            border-radius: 0 6px 6px 0;
+            line-height: 1.7;
+        }
+
+        .ai-header {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .ai-body {
+            color: #333;
+            font-size: 0.95rem;
+            white-space: pre-wrap; /* 保持大模型的排版与换行 */
+        }
+
+        .ai-sources-box {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px dashed #dcdde1;
+            font-size: 0.9rem;
+            color: #7f8c8d;
+        }
+
+        .ai-source-link {
+            display: inline-block;
+            margin-right: 12px;
+            margin-top: 5px;
+            color: #3498db;
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .ai-source-link:hover {
+            color: #2980b9;
+            border-bottom: 1px solid #2980b9;
+        }
+
+        .loading-text {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<h1>技术博客 AI 知识库检索</h1>
+
+<!-- 搜索交互区 -->
+<div class="ai-search-box">
+    <div class="ai-input-group">
+        <input type="text" id="aiInput" class="ai-input"
+               placeholder="🔍 问问 AI：输入技术问题（如：多实例下锁失效怎么办？），基于博文解答..."
+               onkeydown="if(event.keyCode===13) doAiSearch()">
+        <button class="ai-btn" onclick="doAiSearch()">AI 检索</button>
+    </div>
+
+    <!-- 结果展示面板 -->
+    <div id="aiPanel" class="ai-panel">
+        <div class="ai-header">🤖 AI 知识库回答：</div>
+        <div id="aiBody" class="ai-body"></div>
+
+        <!-- 溯源文章卡片 -->
+        <div id="aiSourcesBox" class="ai-sources-box" style="display: none;">
+            <strong>📚 参考本站博文：</strong>
+            <div id="aiLinks" style="margin-top: 5px;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- 异步交互脚本 -->
+<script>
+    async function doAiSearch() {
+        const input = document.getElementById('aiInput');
+        const question = input.value.trim();
+        if (!question) return;
+
+        const panel = document.getElementById('aiPanel');
+        const body = document.getElementById('aiBody');
+        const sourcesBox = document.getElementById('aiSourcesBox');
+        const links = document.getElementById('aiLinks');
+
+        // 1. 显示加载中
+        panel.style.display = 'block';
+        body.innerHTML = '<span class="loading-text">🔍 正在检索博客切片并由大模型综合提炼中，请稍候...</span>';
+        sourcesBox.style.display = 'none';
+        links.innerHTML = '';
+
+        try {
+            // 2. 发起请求调用 Spring Boot 后端
+            const resp = await fetch('/api/chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            });
+
+            if (!resp.ok) throw new Error('接口响应失败');
+            const data = await resp.json();
+
+            // 3. 渲染回答正文
+            body.innerText = data.answer;
+
+            // 4. 渲染可点击的文章跳转链接
+            if (data.sources && data.sources.length > 0) {
+                sourcesBox.style.display = 'block';
+                data.sources.forEach(s => {
+                    const a = document.createElement('a');
+                    a.href = '/articles/' + s.articleId; // 对应你的文章详情页路径
+                    a.className = 'ai-source-link';
+                    a.target = '_blank'; // 新标签页打开
+                    a.innerText = `[${s.index}] 《${s.title}》`;
+                    links.appendChild(a);
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            body.innerHTML = '<span style="color: #e74c3c;">❌ 检索出错，请确认 Spring Boot 后端已启动且 API Key 配置正常。</span>';
+        }
+    }
+</script>
+</body>
+</html>
