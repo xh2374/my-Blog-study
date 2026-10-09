@@ -82,14 +82,12 @@
             <artifactId>langchain4j</artifactId>
             <version>0.35.0</version>
         </dependency>
-
         <!-- 🔴【RAG 核心依赖】：OpenAI 兼容客户端（支持智谱 GLM、通义千问、DeepSeek、硅基流动等） -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai</artifactId>
             <version>0.35.0</version>
         </dependency>
-
         <!-- 如果你选择使用 Google AI Studio (Gemini)，可以开启此依赖：
         <dependency>
             <groupId>dev.langchain4j</groupId>
@@ -97,6 +95,12 @@
             <version>0.35.0</version>
         </dependency>
         -->
+        <!-- 🔴【补充测试底座】：提供 SpringBootTest 与 JUnit 5 Jupiter 测试引擎 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>

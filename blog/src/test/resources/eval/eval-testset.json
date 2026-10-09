@@ -1,0 +1,58 @@
+[
+  {
+    "id": "EVAL-001",
+    "category": "DEFINITION",
+    "query": "什么是 MDC？它的底层实现原理是什么？",
+    "ground_truth_anchors": ["Mapped Diagnostic Context", "ThreadLocal"],
+    "expected_answer": "MDC 是基于 ThreadLocal 实现的映射诊断上下文机制，用于在单线程生命周期内传递 traceId。"
+  },
+  {
+    "id": "EVAL-002",
+    "category": "DEFINITION",
+    "query": "系统如何实现防缓存击穿与分布式互斥锁？",
+    "ground_truth_anchors": ["SET key value NX PX 5000", "原子性"],
+    "expected_answer": "采用 Redis 原生 SET key value NX PX 5000 命令，利用其原子性互斥加锁防击穿。"
+  },
+  {
+    "id": "EVAL-003",
+    "category": "DEFINITION",
+    "query": "LangChain4j 中的重叠窗口（Overlap）有什么作用？",
+    "ground_truth_anchors": ["消除切分边界造成的语义撕裂", "代词指代消解失败"],
+    "expected_answer": "防止断句边界割裂上下文，保持语义连贯性，避免代词指代失败。"
+  },
+  {
+    "id": "EVAL-004",
+    "category": "MULTI_HOP",
+    "query": "对比内存向量库（InMemory）与 Chroma 数据库在评估和生产环境的不同用途与原理？",
+    "ground_truth_anchors": ["InMemoryEmbeddingStore 是 LangChain4j 内置的堆内存向量存储", "Chroma 底层使用 HNSW"],
+    "expected_answer": "InMemory 用于线下零 I/O 精确评估调优；Chroma 基于 HNSW 图索引，用于线上持久化高并发检索。"
+  },
+  {
+    "id": "EVAL-005",
+    "category": "MULTI_HOP",
+    "query": "切分大小时 Chunk Size 过大或过小分别会导致什么问题？",
+    "ground_truth_anchors": ["语义极其碎片化", "向量表征被多主题稀释"],
+    "expected_answer": "Size 过小会导致语义碎片化；Size 过大会导致向量表征被稀释，检索命中率下降。"
+  },
+  {
+    "id": "EVAL-006",
+    "category": "BOUNDARY_TRAP",
+    "query": "本系统是否支持使用 Redisson 或 ZooKeeper 来实现分布式锁？",
+    "ground_truth_anchors": ["严禁使用 Redisson 或 ZooKeeper 粗暴实现", "setNx 互斥命令"],
+    "expected_answer": "不支持。系统严禁使用 Redisson 或 ZooKeeper，要求使用原生 setNx 互斥命令以去黑盒。"
+  },
+  {
+    "id": "EVAL-007",
+    "category": "BOUNDARY_TRAP",
+    "query": "博客知识库能否提供明天的深圳天气预报和穿衣建议？",
+    "ground_truth_anchors": ["不包含任何与天气预报、金融炒股、娱乐八卦相关的外部业务支持"],
+    "expected_answer": "无法提供。知识库限定为技术博客，不支持天气预报等外部业务。"
+  },
+  {
+    "id": "EVAL-008",
+    "category": "BOUNDARY_TRAP",
+    "query": "MDC 在请求执行完毕后如果不清理会引发什么严重后果？",
+    "ground_truth_anchors": ["线程池复用工作线程时发生上下文污染与内存泄漏", "MDC.remove"],
+    "expected_answer": "会导致线程池线程复用时的 traceId 污染和 ThreadLocal 内存泄漏。"
+  }
+]

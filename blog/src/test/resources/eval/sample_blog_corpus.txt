@@ -1,0 +1,38 @@
+# 个人技术博客知识库底料：高并发与AI系统架构实战
+
+## 第一章：Redis 分布式锁与热点防击穿实战
+在高并发技术博客系统中，当文章详情缓存失效的瞬间，如果海量请求并发涌入，极易击穿缓存直达 MySQL。
+本系统采用 Cache Aside 模式结合 Redis 分布式互斥锁进行防御。其核心逻辑是通过 Redis 原生的 SET key value NX PX 5000 命令。
+该命令具有原子性（Atomic）：只有当 Key 不存在时才允许设置成功，并设置 5 秒自愈过期时间，防止服务突发宕机导致死锁。
+加锁成功的单个线程负责回表查询 MySQL 并回写 Redis，其余争抢失败的线程执行自旋休眠（Thread.sleep(50)）并重试，或者优雅降级。
+注意：本系统严禁使用 Redisson 或 ZooKeeper 粗暴实现，必须使用原生的 setNx 互斥命令以理解底层原子特性与并发去黑盒。
+
+## 第二章：基于 MDC 的微服务全链路日志追踪（TraceId）
+在排查线上复杂调用链问题时，分散在各处的日志极难关联。
+MDC（Mapped Diagnostic Context，映射诊断上下文）是 Logback 框架基于 Java 线程本地变量（ThreadLocal）实现的技术。
+在请求到达 Spring Boot 控制层之前，通过实现 HandlerInterceptor 拦截器接口的 preHandle 方法，
+生成唯一的 UUID 作为全局链路标识：MDC.put("traceId", UUID.randomUUID().toString())。
+配合 logback.xml 的 [%X{traceId}] 模板，使得单次请求在“进入 Controller -> 查 Redis 缓存 -> 锁竞争 -> 查 MySQL”的全流程日志中，
+每一行都带有完全相同的 traceId。在 afterCompletion 生命周期钩子中，必须强制调用 MDC.remove("traceId")，
+防止高并发线程池复用工作线程时发生上下文污染与内存泄漏。
+
+## 第三章：LangChain4j 文本切分器与重叠窗口（Overlap）机制
+RAG 架构中文档切分策略直接决定召回质量。LangChain4j 提供了 DocumentSplitters.recursive 递归分块器。
+其分块机制并非简单硬切，而是优先寻找自然段落（\n\n），其次寻找单行（\n），最后才是句子分隔符。
+切分包含两个核心参数：maxSegmentSize（切块大小）和 maxOverlapSize（重叠窗口）。
+重叠窗口（Overlap）的核心作用是消除切分边界造成的语义撕裂。例如实体主谓语恰好在切分断点处被截断时，
+重叠窗口允许后续 Chunk 保留上一 Chunk 尾部的上下文，从而防止代词指代消解失败。
+若 Chunk Size 过小，会导致单块语义极其碎片化；若 Chunk Size 过大，会导致向量表征被多主题稀释，检索命中率降低。
+
+## 第四章：InMemoryEmbeddingStore 与生产级向量数据库对比
+InMemoryEmbeddingStore 是 LangChain4j 内置的堆内存向量存储组件，底层维护线程安全的并发列表。
+在进行相似度计算时，采用全量精确余弦相似度扫描（Brute-force Cosine Similarity），计算开销为纯内存 CPU 点积。
+它的优势是无网络 I/O 损耗、支持纳秒级极速响应，最适合脱离外部 Docker 在线下运行自动化评估与正交参数调优。
+与之相对，生产环境采用独立容器化部署的 Chroma 向量数据库。Chroma 底层使用 HNSW（分层导航小世界图）近似索引，
+具备持久化和高并发承载能力，但在构建索引时存在微小的量化精度损失。
+因此，线下在 InMemory 上跑出的指标是检索表征的理论上限，可作为基准线对照 Chroma 的线上精度表现。
+
+## 第五章：系统技术栈与边界规范
+本技术博客系统采用 JDK 21 与 Spring Boot 核心框架构建，ORM 层采用 MyBatis，缓存层采用 Redis 7。
+AI 能力深度整合 LangChain4j，模型服务对接智谱 AI 平台（glm-4-flash 与 embedding-3）。
+系统的问答知识库完全基于博主技术博客沉淀，不包含任何与天气预报、金融炒股、娱乐八卦相关的外部业务支持。
