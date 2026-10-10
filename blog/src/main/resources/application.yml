@@ -36,7 +36,7 @@ ai:
     model-name: embedding-3 # 向量模型
     dimension: 1024         # 向量维度
   rag:
-    chunk-size: 400         # 切片字符大小
-    chunk-overlap: 60       # 重叠字符大小（防截断）
+    chunk-size: 512         # 切片字符大小
+    chunk-overlap: 51       # 重叠字符大小（防截断）
     top-k: 2                # 最多召回候选切片数
     min-score: 0.60         # 相似度最低门禁阈值
