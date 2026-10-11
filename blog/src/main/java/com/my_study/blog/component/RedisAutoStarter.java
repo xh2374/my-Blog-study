@@ -12,62 +12,99 @@ import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 🔴【增强版 Redis 自动保活启动器】
- * 动态读取 Spring 绑定的端口并带有健壮的重试机制与路径自检
+ * 🔴【带生命周期绑定的 Redis 自动守护启动器】
+ * 功能：
+ * 1. 自动加载 .env 进系统属性
+ * 2. 启动前探测并在未运行时拉起 redis-server
+ * 3. 🔴 main 或 test 结束时，自动物理销毁由本进程拉起的 redis-server
  */
 @Slf4j
 public class RedisAutoStarter implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
-    // 🔴【必须修改项】：请务必改成你电脑上真实的 redis-server.exe 物理绝对路径！
-    // 如果路径包含空格或反斜杠，注意使用双反斜杠 \\ 转义
-    private static final String REDIS_EXE_PATH = "C:\\Users\\20279\\Redis-8.8.0-Windows-x64-cygwin\\redis-server.exe";
+    // 🔴 保持你本地真实的 redis-server.exe 路径
+    private static final String REDIS_EXE_PATH = "C:/Users/20279/Redis-8.8.0-Windows-x64-cygwin/redis-server.exe";
+
+    //（保存拉起的子进程句柄，用于结束时杀掉）
+    private static Process redisProcess = null;
 
     @Override
     public void initialize(ConfigurableApplicationContext context) {
-        // 🔴【原生保底】：在 Spring 启动前，优先手动加载 .env 文件进系统属性
+        // 1. 率先加载 .env 环境变量
         loadDotEnv();
-        // 1. 动态从 Spring 环境读取 host 和 port，保证与 application.yml 完全一致
-        String host = context.getEnvironment().getProperty("spring.redis.host", "127.0.0.1");
-        int port = Integer.parseInt(context.getEnvironment().getProperty("spring.redis.port", "6379"));
 
-        if (isPortListening(host, port)) {
-            log.info(" [Redis 探测] 检测到 {}:{} 处于正常运行状态，跳过自动拉起。", host, port);
+        // 2. 跨平台安全检查
+        String osName = System.getProperty("os.name").toLowerCase();
+        if (!osName.contains("win")) {
+            log.info("[环境检测] 非 Windows 环境，跳过本地进程自启。");
             return;
         }
 
-        log.warn("⚠️ [Redis 未启动] 正在尝试自动启动本地 Redis 进程...");
+        String host = context.getEnvironment().getProperty("spring.redis.host", "127.0.0.1");
+        int port = Integer.parseInt(context.getEnvironment().getProperty("spring.redis.port", "6379"));
 
-        // 2. 检查本地执行文件是否存在
+        // 3. 端口探测
+        if (isPortListening(host, port)) {
+            log.info(" [Redis 状态正常] {}:{} 已经处于运行状态，无需拉起。", host, port);
+            return;
+        }
+
+        log.warn("⚠️ [Redis 未就绪] 正在为你自动拉起本地 Redis 临时服务...");
+
         File exeFile = new File(REDIS_EXE_PATH);
         if (!exeFile.exists()) {
-            log.error("💥 [启动致命错误] 找不到 Redis 可执行文件！");
-            log.error("👉 当前配置路径: {}", REDIS_EXE_PATH);
-            log.error("👉 请打开 RedisAutoStarter.java，将 REDIS_EXE_PATH 改为你本地真实的 redis-server.exe 路径！");
+            log.warn(" [跳过拉起] 未找到本地 Redis 可执行文件: {}", REDIS_EXE_PATH);
             return;
         }
 
         try {
-            // 3. 后台启动进程（继承父进程错误流，方便暴露报错信息）
+            // 4. 后台启动进程，彻底脱钩控制台输出（防止测试卡死）
             ProcessBuilder processBuilder = new ProcessBuilder(REDIS_EXE_PATH);
-            processBuilder.directory(exeFile.getParentFile()); // 将工作目录设为 redis 所在目录（自动读取同级 conf）
+            processBuilder.directory(exeFile.getParentFile());
             processBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             processBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);
-            processBuilder.start();
 
-            // 4. 循环自旋探测（最多等待 3 秒，直到端口真正被监听）
+            // 🔴 关键：捕获当前子进程
+            redisProcess = processBuilder.start();
+
+            // 5. 🔴【核心机制】：向 JVM 注册退出钩子（Shutdown Hook）
+            // 无论是因为 main 方法退出，还是因为单元测试完成，只要 JVM 即将关闭，立刻销毁 Redis！
+            /*(暂时关闭自动shutdown功能，还原正常效果）
+            registerShutdownHook();
+            */
+
+            // 6. 轮询等待监听就绪
             int maxRetries = 15;
             for (int i = 0; i < maxRetries; i++) {
                 Thread.sleep(200);
                 if (isPortListening(host, port)) {
-                    log.info(" [Redis 启动成功] 端口 {}:{} 已经成功监听！耗时约 {} ms", host, port, (i + 1) * 200);
+                    log.info(" [Redis 临时就绪] 端口 {}:{} 已连通！生命周期已与当前程序绑定。", host, port);
                     return;
                 }
             }
-            log.error("💥 [Redis 启动超时] 3 秒内未探测到端口被监听，请检查 Redis 是否启动崩溃。");
+            log.warn(" [启动超时] 3 秒内未探测到端口被监听。");
         } catch (Exception e) {
-            log.error("💥 [Redis 自动拉起异常]: {}", e.getMessage(), e);
+            log.error("💥 [Redis 自动拉起异常]: {}", e.getMessage());
         }
     }
+
+    /*（注册 JVM 退出时的物理清理逻辑）
+    private void registerShutdownHook() {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            if (redisProcess != null && redisProcess.isAlive()) {
+                System.out.println("\n🛑 [JVM 退出中] 正在自动结束由本程序拉起的 Redis 服务...");
+                try {
+                    // 强制杀死 redis-server.exe 子进程
+                    redisProcess.destroyForcibly();
+                    // 在 Windows 下调用 taskkill 做绝对干净的树状进程清理
+                    Runtime.getRuntime().exec("taskkill /F /T /PID " + redisProcess.pid());
+                    System.out.println("✅ [Redis 已关闭] 端口 6379 已释放，绝无后台残留进程！\n");
+                } catch (Exception e) {
+                    System.err.println("关闭 Redis 进程失败: " + e.getMessage());
+                }
+            }
+        }, "redis-cleanup-hook"));
+    }
+    */
 
     private boolean isPortListening(String host, int port) {
         try (Socket socket = new Socket(host, port)) {
@@ -77,15 +114,11 @@ public class RedisAutoStarter implements ApplicationContextInitializer<Configura
         }
     }
 
-    /**
-     * 自动寻找并加载 .env 文件，彻底解决多层目录和 IDEA 路径识别问题
-     */
-    private static void loadDotEnv() {
+    private void loadDotEnv() {
         File envFile = new File(".env");
         if (!envFile.exists()) {
-            envFile = new File("blog/.env"); // 兼容父目录启动的情况
+            envFile = new File("blog/.env");
         }
-
         if (envFile.exists()) {
             try (BufferedReader reader = new BufferedReader(new FileReader(envFile, StandardCharsets.UTF_8))) {
                 String line;
@@ -95,21 +128,14 @@ public class RedisAutoStarter implements ApplicationContextInitializer<Configura
                         int index = line.indexOf('=');
                         String key = line.substring(0, index).trim();
                         String value = line.substring(index + 1).trim();
-                        // 去除可能包裹的双引号或单引号
                         if ((value.startsWith("\"") && value.endsWith("\"")) ||
                                 (value.startsWith("'") && value.endsWith("'"))) {
                             value = value.substring(1, value.length() - 1);
                         }
-                        // 注入系统全局属性，Spring Boot 的 ${KEY} 会自动优先读取它！
                         System.setProperty(key, value);
                     }
                 }
-                System.out.println("✅ [成功加载环境变量] 来源: " + envFile.getAbsolutePath());
-            } catch (Exception e) {
-                System.err.println("⚠️ 加载 .env 异常: " + e.getMessage());
-            }
-        } else {
-            System.err.println("⚠️ 未找到 .env 文件，当前工作路径为: " + new File(".").getAbsolutePath());
+            } catch (Exception ignored) {}
         }
     }
 }

@@ -70,10 +70,11 @@ public class ArticleHotRankingService {
                 Integer articleId = Integer.parseInt(tuple.getValue().toString());
                 Double score = tuple.getScore();
 
-                // 批量回表或走单篇详情缓存（复用防击穿查询）
                 ArticleVO detail = getArticleDetail(articleId);
                 if (detail != null && !detail.isEmpty()) {
+                    // 🔴【核心修复 1】：同时给 hotScore 和 viewCount 赋值，确保前端任何模板都能读到！
                     detail.setHotScore(score);
+                    detail.setViewCount(score);
                     result.add(detail);
                 }
             }
@@ -85,10 +86,28 @@ public class ArticleHotRankingService {
     }
 
     /**
-     * 3. 查询文章详情（带原子 SETNX 互斥锁防击穿 + 自旋重试 + 防穿透 + 防雪崩）
+     * 3. 查询文章详情（带原子 SETNX 互斥锁防击穿 + 动态注入实时最新热度分）
      */
     public ArticleVO getArticleDetail(Integer articleId) {
-        return getArticleDetailWithRetry(articleId, 0);
+        // 1. 获取防击穿缓存文章详情
+        ArticleVO vo = getArticleDetailWithRetry(articleId, 0);
+
+        // 2. 🔴【核心修复 2】：动态从 Redis ZSet 中提取最新实时热度分组装进 VO
+        if (vo != null && !vo.isEmpty()) {
+            try {
+                // Redis 字典查询 score 是 O(1) 内存操作，纳秒级响应
+                Double realTimeScore = redisTemplate.opsForZSet()
+                        .score(HOT_RANK_ZSET_KEY, String.valueOf(articleId));
+
+                double score = (realTimeScore != null) ? realTimeScore : 0.0;
+                vo.setHotScore(score);
+                vo.setViewCount(score); // 强行同步，使前端详情页刷新即展示最新数字
+            } catch (Exception e) {
+                log.error("[热度查询异常] 无法获取实时分数: {}", e.getMessage());
+            }
+        }
+
+        return vo;
     }
 
     /**
@@ -207,16 +226,21 @@ public class ArticleHotRankingService {
     }
 
     private ArticleVO buildVO(Article a) {
-        // 全文内容组合（为 Agent Tool 分析提供充分上下文）
         String fullContent = String.format("【核心概念】: %s\n【代码示例】: %s\n【避坑要点】: %s\n【个人理解】: %s",
                 a.getConcept(), a.getCodeExample(), a.getPitfalls(), a.getUnderstanding());
+        Double score = a.getViewCount() != null ? a.getViewCount() : 0.0;
 
         return ArticleVO.builder()
                 .id(a.getId())
                 .title(a.getTitle())
+                .concept(a.getConcept())
+                .codeExample(a.getCodeExample())
+                .pitfalls(a.getPitfalls())
+                .understanding(a.getUnderstanding())
+                .viewCount(score)
                 .summary(a.getConcept())
                 .content(fullContent)
-                .hotScore(a.getViewCount() != null ? a.getViewCount() : 0.0)
+                .hotScore(score)
                 .createdAt(a.getCreatedAt())
                 .build();
     }
