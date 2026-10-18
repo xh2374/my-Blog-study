@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>AI 知识库 - 原生流式打字机</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
+        .input-box { display: flex; gap: 10px; margin-bottom: 20px; }
+        input { flex: 1; padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; outline: none; }
+        button { padding: 12px 24px; background: #0066cc; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; }
+        button:disabled { background: #999; cursor: not-allowed; }
+        #output { border: 1px solid #e1e4e8; background: #f6f8fa; padding: 20px; border-radius: 8px; min-height: 120px; white-space: pre-wrap; word-break: break-all; }
+        .cursor::after { content: "▋"; animation: blink 1s infinite; color: #0066cc; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+<h2>🤖 博客知识库 AI 助理</h2>
+<div class="input-box">
+    <input type="text" id="prompt" placeholder="向知识库提问，例如：什么是 Redis 缓存击穿？" onkeydown="if(event.key==='Enter') sendStream()"/>
+    <button id="sendBtn" onclick="sendStream()">发送</button>
+</div>
+<div id="output">等待提问...</div>
+
+<script>
+    async function sendStream() {
+        const input = document.getElementById('prompt');
+        const output = document.getElementById('output');
+        const btn = document.getElementById('sendBtn');
+        const question = input.value.trim();
+        if (!question) return;
+
+        // 禁用按钮并挂载打字机光标动画
+        btn.disabled = true;
+        output.innerText = "";
+        output.classList.add("cursor");
+
+        try {
+            // 🔴【核心：原生 fetch 提交 POST 请求读取流，绕过原生 EventSource 仅支持 GET 的缺陷】
+            const response = await fetch('/api/chat/stream', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            });
+
+            // 读取 Trace-Id 响应头验证链路追踪
+            console.log("[HTTP TraceId]:", response.headers.get("X-Trace-Id"));
+
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                // 解码网络字节流（必须开启 stream: true 防止中文字符被截断乱码）
+                const chunk = decoder.decode(value, { stream: true });
+
+                // 解析 SSE 协议规范中标准的 "data:" 行
+                const lines = chunk.split('\n');
+                for (const line of lines) {
+                    if (line.startsWith('data:')) {
+                        output.innerText += line.replace('data:', '');
+                    }
+                }
+            }
+        } catch (err) {
+            output.innerText += "\n[通信发生异常]: " + err.message;
+        } finally {
+            output.classList.remove("cursor");
+            btn.disabled = false;
+            input.value = "";
+        }
+    }
+</script>
+</body>
+</html>

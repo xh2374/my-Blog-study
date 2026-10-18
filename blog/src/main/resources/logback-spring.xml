@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration scan="true" scanPeriod="60 seconds">
+
+    <!--
+      🔴【修复说明】
+      1. 去除不被支持的八进制转义符 \033。
+      2. 采用 Logback 原生色彩关键字：
+         - %cyan([%X{traceId}]) : 以青色高亮显示 MDC traceId
+         - %highlight(%-5level) : 自动根据级别变色（INFO绿色、WARN黄色、ERROR红色）
+    -->
+    <property name="CONSOLE_LOG_PATTERN"
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %cyan([%X{traceId}]) %highlight(%-5level) %logger{36} - %msg%n"/>
+
+    <!-- 控制台标准输出 Appender -->
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_LOG_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+    <!-- 应用根日志级别 -->
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <!-- 自身业务包设置为 DEBUG 级别，以便观察拦截器和 Redis 锁竞争的详细轨迹 -->
+    <logger name="com.my_study.blog" level="DEBUG" additivity="false">
+        <appender-ref ref="CONSOLE"/>
+    </logger>
+
+</configuration>
